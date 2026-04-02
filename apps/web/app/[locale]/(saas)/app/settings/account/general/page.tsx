@@ -1,0 +1,41 @@
+import { redirect } from "@i18n/routing";
+import { currentUser } from "@saas/auth/lib/current-user";
+import { ChangeNameForm } from "@saas/settings/components/ChangeNameForm";
+import { ChangePasswordForm } from "@saas/settings/components/ChangePassword";
+import { DeleteAccountForm } from "@saas/settings/components/DeleteAccountForm";
+import { UserAvatarForm } from "@saas/settings/components/UserAvatarForm";
+import { getLocale, getTranslations } from "next-intl/server";
+import { buildCanonicalUrl } from "@/lib/canonical";
+
+export async function generateMetadata({
+	params,
+}: {
+	params: { locale: string };
+}) {
+	const t = await getTranslations();
+
+	return {
+		title: t("settings.account.title"),
+		alternates: {
+			canonical: buildCanonicalUrl(params.locale, "/app/settings/account/general"),
+		},
+	};
+}
+
+export default async function AccountSettingsPage() {
+	const locale = await getLocale();
+	const { user } = await currentUser();
+
+	if (!user) {
+		return redirect({ href: "/auth/login", locale });
+	}
+
+	return (
+		<div className="grid gap-6">
+			<UserAvatarForm />
+			<ChangeNameForm initialValue={user.name ?? ""} />
+			<ChangePasswordForm />
+			<DeleteAccountForm />
+		</div>
+	);
+}

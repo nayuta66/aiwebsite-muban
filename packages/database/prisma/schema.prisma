@@ -1,0 +1,199 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+generator zod {
+  provider         = "zod-prisma-types"
+  output           = "../src/zod"
+  createInputTypes = false
+  addIncludeType   = false
+  addSelectType    = false
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+model User {
+  id                 String                  @id @default(cuid())
+  email              String                  @unique
+  emailVerified      Boolean                 @default(false)
+  role               UserRole                @default(USER)
+  name               String?
+  avatarUrl          String?
+  createdAt          DateTime                @default(now())
+  hashedPassword     String?
+  onboardingComplete Boolean                 @default(false)
+  oauthAccounts      UserOauthAccount[]
+  sessions           UserSession[]
+  memberships        TeamMembership[]
+  verificationtokens UserVerificationToken[]
+  oneTimePasswords   UserOneTimePassword[]
+  audioHistories     UserAudioHistory[]
+  voiceHistories     UserVoiceHistory[]
+}
+
+model UserSession {
+  id             String   @id
+  userId         String
+  expiresAt      DateTime
+  impersonatorId String?
+  user           User     @relation(references: [id], fields: [userId], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model UserOauthAccount {
+  id             String @id @default(cuid())
+  providerId     String
+  providerUserId String
+  userId         String
+  user           User   @relation(references: [id], fields: [userId], onDelete: Cascade)
+
+  @@unique([providerId, providerUserId])
+}
+
+model UserVerificationToken {
+  id      String   @id @default(cuid())
+  userId  String
+  user    User     @relation(references: [id], fields: [userId], onDelete: Cascade)
+  expires DateTime
+
+  @@index([userId])
+}
+
+enum UserOneTimePasswordType {
+  SIGNUP
+  LOGIN
+  PASSWORD_RESET
+}
+
+model UserOneTimePassword {
+  id         String                  @id @default(cuid())
+  userId     String
+  user       User                    @relation(references: [id], fields: [userId], onDelete: Cascade)
+  code       String
+  type       UserOneTimePasswordType
+  identifier String
+  expires    DateTime
+}
+
+model Team {
+  id           String           @id @default(cuid())
+  name         String
+  avatarUrl    String?
+  memberships  TeamMembership[]
+  subscription Subscription?
+  invitations  TeamInvitation[]
+}
+
+enum TeamMemberRole {
+  MEMBER
+  OWNER
+}
+
+model TeamMembership {
+  id        String         @id @default(cuid())
+  team      Team           @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  teamId    String
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  role      TeamMemberRole @default(MEMBER)
+  isCreator Boolean        @default(false)
+
+  @@unique([teamId, userId])
+}
+
+model TeamInvitation {
+  id        String         @id @default(cuid())
+  team      Team           @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  teamId    String
+  email     String
+  role      TeamMemberRole @default(MEMBER)
+  createdAt DateTime       @default(now())
+  expiresAt DateTime       @updatedAt
+
+  @@unique([teamId, email])
+}
+
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  PAUSED
+  CANCELED
+  PAST_DUE
+  UNPAID
+  INCOMPLETE
+  EXPIRED
+}
+
+model Subscription {
+  id              String             @id
+  team            Team               @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  teamId          String             @unique
+  customerId      String
+  status          SubscriptionStatus
+  planId          String
+  variantId       String
+  nextPaymentDate DateTime?
+}
+
+// 用户音频历史记录
+model UserAudioHistory {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  // 音频文件信息
+  fileName    String   // 原始文件名
+  fileUrl     String   // 音频文件URL
+  fileSize    BigInt?  // 文件大小（字节）
+  duration    Int?     // 音频时长（秒）
+  mimeType    String?  // 文件类型 (audio/mpeg, audio/wav, etc.)
+  
+  // 上传信息
+  uploadType  String   @default("FILE") // FILE 或 URL
+  originalUrl String?  // 如果是URL上传，保存原始URL
+  
+  // 时间戳
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // 索引优化
+  @@index([userId, createdAt])
+  @@index([userId, updatedAt])
+}
+
+// 用户音色使用历史记录
+model UserVoiceHistory {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  // 音色模型信息
+  voiceModelId String  // 音色模型ID (对应API中的mdId)
+  voiceModelKey String // 音色模型标识 (对应API中的mdIdKey)
+  voiceModelName String // 音色模型显示名称
+  voiceModelImg String? // 音色模型头像URL
+  
+  // 使用统计
+  useCount    Int      @default(1) // 使用次数
+  lastUsedAt  DateTime @default(now()) // 最后使用时间
+  
+  // 时间戳
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // 唯一约束：每个用户对每个音色模型只有一条记录
+  @@unique([userId, voiceModelId])
+  
+  // 索引优化
+  @@index([userId, lastUsedAt])
+  @@index([userId, useCount])
+}

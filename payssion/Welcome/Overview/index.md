@@ -1,0 +1,3 @@
+Payssion is a payment platform that enables businesses to accept a variety of global payment methods, including more than 200 kinds of local payments in Asia, Europe, Middle East, Southeast Asia, South America and other parts of the world.
+
+With Payssion, businesses can expand their global reach, and provide a seamless payment experience for their customers. Payssion offers a simple and easy-to-use API that allows businesses to quickly integrate their systems with the platform, and its dedicated team of experts is available to help with any questions or issues that may arise. By using Payssion's global pay-in and recurring solutions, businesses can tap into new markets and increase their revenue streams.
