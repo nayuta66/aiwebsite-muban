@@ -1,4 +1,4 @@
-# supastarter for Next.js
+# aiwebsite-muban
 
 supastarter is the ultimate starter kit for production-ready, scalable SaaS applications.
 
